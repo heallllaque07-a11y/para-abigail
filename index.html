@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Para Abigail</title>
+  <style>
+    :root {
+      --bg1: #1a0b14;
+      --bg2: #3d1228;
+      --accent: #ff4d8d;
+      --accent-soft: #ff9ebb;
+      --text: #fff5f8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, var(--bg2), var(--bg1));
+      color: var(--text);
+      min-height: 100dvh;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      gap: 16px;
+      z-index: 10;
+    }
+
+    .screen.active { display: flex; }
+
+    /* 1. Te amo mucho Abigail creciendo */
+    #intro-text {
+      font-weight: 800;
+      font-size: clamp(1.9rem, 7.5vw, 4.4rem);
+      line-height: 1.05;
+      color: var(--text);
+      text-shadow: 0 0 35px rgba(255, 77, 141, 0.75);
+      transform: scale(0.12);
+      opacity: 0.2;
+      animation: growFull 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      white-space: nowrap;
+    }
+
+    @keyframes growFull {
+      0%   { transform: scale(0.12); opacity: 0.2; }
+      70%  { transform: scale(1.15); opacity: 1; }
+      100% { transform: scale(2.8);  opacity: 0; }
+    }
+
+    /* 2. Pregunta */
+    h1 { font-size: clamp(1.7rem, 5.2vw, 3.1rem); }
+
+    .subtitle {
+      font-size: 0.98rem;
+      color: var(--accent-soft);
+      max-width: 440px;
+      min-height: 1.4em;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: center;
+      min-height: 170px;
+      position: relative;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 14px 28px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.25s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+
+    #btn-yes {
+      background: linear-gradient(135deg, #ff3b7f, #ff7aa8);
+      color: white;
+      box-shadow: 0 10px 30px rgba(255, 59, 127, 0.45);
+      transform: scale(1);
+      z-index: 2;
+    }
+
+    #btn-no {
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    /* 3. Foto + corazón */
+    .photo-frame {
+      position: relative;
+      width: min(76vw, 290px);
+      aspect-ratio: 3 / 4;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+      border: 3px solid var(--accent-soft);
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .heart-badge {
+      position: absolute;
+      inset: auto 16px 16px auto;
+      font-size: 3.1rem;
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.5));
+      animation: pulse 1.1s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.22); }
+    }
+
+    .music-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      opacity: 0.95;
+    }
+
+    .mini-btn {
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    #yt-player-wrap {
+      display: none;
+      width: min(86vw, 350px);
+      aspect-ratio: 16 / 9;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .yt-fallback {
+      display: none;
+      color: var(--accent-soft);
+      font-size: 0.9rem;
+      text-decoration: underline;
+    }
+
+    /* Panel secreto para ti */
+    #admin-toggle {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 40;
+      font-size: 0.78rem;
+      padding: 6px 12px;
+      background: rgba(0, 0, 0, 0.45);
+      color: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    #admin-panel {
+      position: fixed;
+      inset: 56px 16px 16px;
+      background: rgba(18, 8, 15, 0.97);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 16px;
+      padding: 20px;
+      z-index: 50;
+      display: none;
+      overflow: auto;
+      text-align: left;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .stat-card strong {
+      display: block;
+      font-size: 1.35rem;
+      color: var(--accent-soft);
+    }
+
+    pre {
+      margin-top: 12px;
+      white-space: pre-wrap;
+      font-size: 0.82rem;
+      color: #ffd6e5;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fx-canvas"></canvas>
+  <button id="admin-toggle" type="button">Ver respuestas</button>
+
+  <div id="admin-panel">
+    <h3>Registro de respuestas</h3>
+    <p style="font-size:0.85rem; opacity:0.8; margin-top:4px;">
+      Se guarda en Firebase (si lo configuraste) y en este navegador.
+    </p>
+    <div id="stats-grid" class="stats-grid"></div>
+    <pre id="logs-output">Cargando...</pre>
+  </div>
+
+  <!-- Pantalla 1 -->
+  <section id="screen-intro" class="screen active">
+    <div id="intro-text">Te amo mucho Abigail</div>
+  </section>
+
+  <!-- Pantalla 2 -->
+  <section id="screen-question" class="screen">
+    <h1>¿Me perdonas amor de mi vida?</h1>
+    <p id="no-phrase" class="subtitle"></p>
+    <div class="buttons">
+      <button id="btn-yes" type="button">Sí</button>
+      <button id="btn-no" type="button">No</button>
+    </div>
+    <p id="no-counter" style="opacity:0.75; font-size:0.95rem;"></p>
+  </section>
+
+  <!-- Pantalla 3 -->
+  <section id="screen-yes" class="screen">
+    <h1>¡Perdon por ser tan tonto,te amo!</h1>
+    <div class="photo-frame">
+      <img id="couple-photo" src="WhatsApp Image 2026-12-24 at 8.26.45 PM.jpeg" alt="Abigail y yo" />
+      <div class="heart-badge">❤️</div>
+    </div>
+    <div class="music-bar">
+      <span id="track-label">Música aleatoria</span>
+      <button id="btn-toggle-music" class="mini-btn" type="button">Pausar</button>
+      <button id="btn-next-song" class="mini-btn" type="button">Otra canción</button>
+    </div>
+    <div id="yt-player-wrap">
+      <iframe
+        id="yt-player"
+        width="100%"
+        height="100%"
+        src=""
+        title="Cristiano Ronaldo - Amor Mio"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+        style="border:0;"
+      ></iframe>
+    </div>
+    <a id="yt-fallback" class="yt-fallback" href="https://youtu.be/4UXGrZPQ4xU" target="_blank" rel="noopener">
+      Amor si no suena , abre el link juasjuas "CR7 - Amor Mío" en YouTube
+    </a>
+  </section>
+
+  <script>
+    // 1. CONFIGURACIÓN OPCIONAL DE FIREBASE (para ver respuestas desde PC y celular)
+   const FIREBASE_DB_URL = "https://para-abigail-8f3f7-default-rtdb.firebaseio.com";
+const ADMIN_PIN = "1234"; // Cámbialo por el PIN que tú quieras    // Cambia tu PIN antes de compartir
+
+    const sessionId = "ses_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+    let noClicks = 0;
+    let yesScale = 1;
+    let firstSongPlayed = false;
+    let transitionedToQuestion = false;
+    let isPaused = false;
+
+    const noPhrases = [
+      "¿Segura? Mira qué grande está el Sí ",
+      "¡Auch! ",
+      "Acaso , ¿No me Amas? 😢",
+      "Mejor aprieta el Sí",
+      "Tu sabes que te amo..."
+    ];
+
+    const screenIntro = document.getElementById("screen-intro");
+    const screenQuestion = document.getElementById("screen-question");
+    const screenYes = document.getElementById("screen-yes");
+    const introText = document.getElementById("intro-text");
+    const btnYes = document.getElementById("btn-yes");
+    const btnNo = document.getElementById("btn-no");
+    const noPhrase = document.getElementById("no-phrase");
+    const noCounter = document.getElementById("no-counter");
+
+    function showScreen(el) {
+      [screenIntro, screenQuestion, screenYes].forEach((s) => {
+        s.classList.remove("active");
+        s.style.display = "none";
+      });
+      el.classList.add("active");
+      el.style.display = "flex";
+    }
+
+    function goToQuestion() {
+      if (transitionedToQuestion) return;
+      transitionedToQuestion = true;
+      showScreen(screenQuestion);
+    }
+
+    introText.addEventListener("animationend", goToQuestion, { once: true });
+    setTimeout(goToQuestion, 3400);
+
+    async function saveEvent(type, extra = {}) {
+      const record = {
+        sessionId,
+        type,
+        noClicks,
+        timestamp: new Date().toISOString(),
+        userAgent: navigator.userAgent.slice(0, 90),
+        ...extra
+      };
+
+      const localKey = "abigail_respuestas";
+      const current = JSON.parse(localStorage.getItem(localKey) || "[]");
+      current.push(record);
+      localStorage.setItem(localKey, JSON.stringify(current));
+
+      if (FIREBASE_DB_URL) {
+        try {
+          await fetch(`${FIREBASE_DB_URL}/respuestas.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(record)
+          });
+        } catch (err) {
+          console.error("Error guardando en Firebase:", err);
+        }
+      }
+    }
+
+    btnNo.addEventListener("click", () => {
+      noClicks += 1;
+      yesScale = Math.min(yesScale + 0.38, 4.4);
+      btnYes.style.transform = `scale(${yesScale})`;
+
+      const noScale = Math.max(1 - noClicks * 0.12, 0.42);
+      const dx = (Math.random() - 0.5) * 160;
+      const dy = (Math.random() - 0.5) * 90;
+      btnNo.style.transform = `translate(${dx}px, ${dy}px) scale(${noScale})`;
+
+      noPhrase.textContent = noPhrases[(noClicks - 1) % noPhrases.length];
+      noCounter.textContent = `Intentos de "No": ${noClicks}`;
+      saveEvent("click_no");
+    });
+
+    btnYes.addEventListener("click", () => {
+      saveEvent("click_yes", { finalMessage: "Perdonado" });
+      showScreen(screenYes);
+      startCelebrationFX();
+      playMusic(true);
+    });
+
+    // 2. CORAZONES Y CONFETI AL DECIR SÍ
+    const canvas = document.getElementById("fx-canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let fxRunning = false;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function startCelebrationFX() {
+      const colors = ["#ff4d8d", "#ff9ebb", "#ffd166", "#ffffff", "#ff758f"];
+      particles = Array.from({ length: 95 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height - canvas.height,
+        size: 6 + Math.random() * 10,
+        speedY: 1.6 + Math.random() * 3.2,
+        drift: (Math.random() - 0.5) * 1.4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        isHeart: Math.random() > 0.45
+      }));
+
+      if (!fxRunning) {
+        fxRunning = true;
+        requestAnimationFrame(drawFX);
+      }
+    }
+
+    function drawHeart(x, y, size, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, size * 0.3);
+      ctx.bezierCurveTo(-size * 0.6, -size * 0.35, -size * 1.2, size * 0.35, 0, size * 1.15);
+      ctx.bezierCurveTo(size * 1.2, size * 0.35, size * 0.6, -size * 0.35, 0, size * 0.3);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawFX() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of particles) {
+        p.y += p.speedY;
+        p.x += p.drift;
+        if (p.y > canvas.height + 30) {
+          p.y = -20;
+          p.x = Math.random() * canvas.width;
+        }
+        if (p.isHeart) {
+          drawHeart(p.x, p.y, p.size * 0.75, p.color);
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, p.size, p.size * 0.55);
+        }
+      }
+      requestAnimationFrame(drawFX);
+    }
+
+    // 3. MÚSICA ALEATORIA (MP3 local opcional + CR7 YouTube + sintetizador)
+    const tracks = [
+      // Si pones "amor-mio.mp3" en la misma carpeta, descomenta esta línea para audio directo:
+      // { name: "CR7 - Amor Mío (MP3 local)", src: "amor-mio.mp3" },
+      { name: "CR7 - Amor Mío (YouTube)", youtubeId: "4UXGrZPQ4xU" },
+      { name: "Melodía suave #1 (piano)", freq: [261.63, 329.63, 392.0, 493.88] },
+      { name: "Melodía suave #2 (cálida)", freq: [293.66, 369.99, 440.0, 587.33] },
+      { name: "Melodía suave #3 (noche)", freq: [220.0, 261.63, 329.63, 392.0] }
+    ];
+
+    const ytWrap = document.getElementById("yt-player-wrap");
+    const ytIframe = document.getElementById("yt-player");
+    const ytFallback = document.getElementById("yt-fallback");
+    const btnToggleMusic = document.getElementById("btn-toggle-music");
+    let audioCtx = null;
+    let musicTimer = null;
+    let htmlAudio = null;
+    let currentTrack = null;
+
+    function stopAllMusic() {
+      clearInterval(musicTimer);
+      musicTimer = null;
+      if (htmlAudio) {
+        htmlAudio.pause();
+        htmlAudio.currentTime = 0;
+      }
+      ytIframe.src = "";
+      ytWrap.style.display = "none";
+      ytFallback.style.display = "none";
+    }
+
+    async function startTrack(track) {
+      stopAllMusic();
+      currentTrack = track;
+      isPaused = false;
+      btnToggleMusic.textContent = "Pausar";
+      document.getElementById("track-label").textContent = `Reproduciendo: ${track.name}`;
+
+      if (track.youtubeId) {
+        ytIframe.src = `https://www.youtube.com/embed/${track.youtubeId}?autoplay=1&rel=0`;
+        ytWrap.style.display = "block";
+        ytFallback.style.display = "inline-block";
+        return;
+      }
+
+      if (track.src) {
+        htmlAudio = new Audio(track.src);
+        htmlAudio.loop = true;
+        htmlAudio.play().catch(() => {});
+        return;
+      }
+
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) audioCtx = new AudioContext();
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+
+      let step = 0;
+      musicTimer = setInterval(() => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = track.freq[step % track.freq.length];
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.16, audioCtx.currentTime + 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.85);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.9);
+        step += 1;
+      }, 600);
+    }
+
+    async function playMusic(forceFirst = false) {
+      let track;
+      if (forceFirst && !firstSongPlayed) {
+        track = tracks[0];
+        firstSongPlayed = true;
+      } else {
+        track = tracks[Math.floor(Math.random() * tracks.length)];
+      }
+      await startTrack(track);
+    }
+
+    btnToggleMusic.addEventListener("click", async () => {
+      if (!currentTrack) return;
+      if (!isPaused) {
+        stopAllMusic();
+        isPaused = true;
+        btnToggleMusic.textContent = "Reproducir";
+      } else {
+        await startTrack(currentTrack);
+      }
+    });
+
+    document.getElementById("btn-next-song").addEventListener("click", () => playMusic(false));
+
+    // 4. PANEL SECRETO CON RESUMEN
+    const adminPanel = document.getElementById("admin-panel");
+    const statsGrid = document.getElementById("stats-grid");
+
+    function renderSummary(localData, remoteData) {
+      const remoteList = remoteData && typeof remoteData === "object" ? Object.values(remoteData) : [];
+      const combined = [...remoteList, ...localData];
+      const sessions = new Set(combined.map((r) => r.sessionId).filter(Boolean));
+      const yesCount = combined.filter((r) => r.type === "click_yes").length;
+      const maxNo = combined.reduce((acc, r) => Math.max(acc, Number(r.noClicks || 0)), 0);
+      const lastRecord = combined[combined.length - 1];
+
+      statsGrid.innerHTML = `
+        <div class="stat-card"><strong>${sessions.size}</strong><span>Sesiones</span></div>
+        <div class="stat-card"><strong>${yesCount}</strong><span>Veces "Sí"</span></div>
+        <div class="stat-card"><strong>${maxNo}</strong><span>Máx. "No"</span></div>
+        <div class="stat-card"><strong>${lastRecord ? lastRecord.type : "-"}</strong><span>Último evento</span></div>
+      `;
+    }
+
+    document.getElementById("admin-toggle").addEventListener("click", async () => {
+      if (adminPanel.style.display === "block") {
+        adminPanel.style.display = "none";
+        return;
+      }
+      const pin = prompt("Ingresa tu PIN:");
+      if (pin !== ADMIN_PIN) return alert("PIN incorrecto");
+
+      adminPanel.style.display = "block";
+      const localData = JSON.parse(localStorage.getItem("abigail_respuestas") || "[]");
+      let remoteData = null;
+
+      if (FIREBASE_DB_URL) {
+        try {
+          const res = await fetch(`${FIREBASE_DB_URL}/respuestas.json`);
+          remoteData = await res.json();
+        } catch (e) {
+          remoteData = { error: "No se pudo leer Firebase" };
+        }
+      }
+
+      renderSummary(localData, remoteData);
+      document.getElementById("logs-output").textContent = JSON.stringify(
+        { firebase: remoteData, local: localData },
+        null,
+        2
+      );
+    });
+  </script>
+</body>
+</html>
